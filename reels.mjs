@@ -21,7 +21,9 @@ const MIN_SLICE = 4 * FPS; // a machine's share is never under 4 s; short videos
 export function plan(spec) {
   const size = SIZES[spec.size === 'post' ? 'post' : 'reel'];
   const origin = (spec.origin || 'https://tenger-parliament-phx.fly.dev').replace(/\/$/, '');
-  const extra = (spec.qr ? '&qr=1' : '') + (spec.motion === false ? '&motion=0' : '');
+  // Every machine films the same address, so a seed (the recording id) makes the page's random choices match.
+  const seed = spec.seed || [...JSON.stringify(spec)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0), 2166136261).toString(36);
+  const extra = (spec.qr ? '&qr=1' : '') + (spec.motion === false ? '&motion=0' : '') + '&seed=' + encodeURIComponent(seed);
   let at = 0;
   const designs = spec.items.map((it) => {
     const frames = Math.round(it.secs * FPS);
