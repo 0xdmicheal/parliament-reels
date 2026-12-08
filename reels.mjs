@@ -7,7 +7,7 @@
 //   node reels.mjs work  <spec.json> <k> <out>    machine k records its pieces into <out>/part-NNNN.mp4
 //   node reels.mjs join  <parts dir> <out.mp4>    joins every part-*.mp4 in order
 //
-// spec: { items: [{ scene: 1..12 | 'outro', secs }], size: 'post' | 'reel', qr, motion, origin }
+// spec: { items: [{ scene: 1..12 | 'outro', secs, q }] (q: the design's TV address options: member, period, who...), size: 'post' | 'reel', qr, motion, origin }
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -20,12 +20,12 @@ const MIN_SLICE = 4 * FPS; // a machine's share is never under 4 s; short videos
 
 export function plan(spec) {
   const size = SIZES[spec.size === 'post' ? 'post' : 'reel'];
-  const origin = (spec.origin || 'https://parliament-widget.vercel.app').replace(/\/$/, '');
+  const origin = (spec.origin || 'https://tenger-parliament-phx.fly.dev').replace(/\/$/, '');
   const extra = (spec.qr ? '&qr=1' : '') + (spec.motion === false ? '&motion=0' : '');
   let at = 0;
   const designs = spec.items.map((it) => {
     const frames = Math.round(it.secs * FPS);
-    const d = { start: at, frames, bgOffsetMs: (at / FPS) * 1000, url: `${origin}/tv?scene=${it.scene}&format=${size.w}x${size.h}&reel=1${extra}&dur=${Math.max(8, Math.round(it.secs))}` };
+    const d = { start: at, frames, bgOffsetMs: (at / FPS) * 1000, url: `${origin}/tv?scene=${it.scene}&format=${size.w}x${size.h}&reel=1${extra}&dur=${Math.max(8, Math.round(it.secs))}${it.q || ''}` };
     at += frames;
     return d;
   });
