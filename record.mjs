@@ -38,6 +38,15 @@ const CHEAP_BLUR = `(function () {
     .observe(document, { childList: true, subtree: true });
 })();`;
 
+// A page with nothing moving (a still or plain background) lets Chrome's virtual clock stall and draws no frames,
+// so the recording never starts: a 1px, near-invisible dot runs an endless animation to keep both going.
+const KEEP_ALIVE = `document.addEventListener('DOMContentLoaded', function () {
+  var s = document.createElement('style');
+  s.textContent = '#__tick{position:fixed;left:0;top:0;width:1px;height:1px;background:#000;opacity:.01;pointer-events:none;z-index:2147483647;animation:__tick 1s linear infinite}@keyframes __tick{to{transform:translateX(1px)}}';
+  document.head.appendChild(s);
+  var k = document.createElement('i'); k.id = '__tick'; document.body.appendChild(k);
+});`;
+
 export const SIZES = { reel: { w: 1080, h: 1920 }, post: { w: 1080, h: 1350 } };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -139,6 +148,7 @@ export async function recordReel({ url, secs = 15, from = 0, fps = 30, size = SI
     const { sessionId } = await client.send('Target.attachToTarget', { targetId, flatten: true });
     const send = (m, p) => client.send(m, p, sessionId);
     await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: KEEP_ALIVE });
     if (process.env.REEL_GPU_BLUR !== '1') await send('Page.addScriptToEvaluateOnNewDocument', { source: CHEAP_BLUR });
     await send('Emulation.setDeviceMetricsOverride', { width: REEL.w, height: REEL.h, deviceScaleFactor: 1, mobile: false });
     // Moves the page's clock on by `ms`; a pending fetch (data, photos, fonts) holds the clock until it lands.
